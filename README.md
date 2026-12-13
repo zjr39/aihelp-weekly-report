@@ -457,9 +457,11 @@ lib/                 核心逻辑
   xlsx.mjs             零依赖 Excel 产生器
   cdp.mjs              Chrome DevTools Protocol 客户端
 tools/               开发与维护脚本
+  make-report.mjs      从既有 raw 重跑摘要＋出表（改 prompt 后验证用）
+  check-summary.mjs    检查摘要是否符合约定规则
   mock-llm.mjs         本机模拟 AI 服务（测试摘要流程用，不花钱）
   dump-xlsx.mjs        把 Excel 内容印成文字表格，方便检查版面
-docs/                文件（含界面截图）
+docs/                文件（交接说明、技术笔记、界面截图）
 assets/              图示
 ```
 
@@ -491,6 +493,20 @@ node tools/vbs-to-utf16.mjs bin/launch-hidden.vbs
 - **需要能登入 AIHelp**。工具用的是你自己的帐号 session，不会也不能绕过权限。
 - **UI 选择器依赖 AIHelp 前端结构**。如果 AIHelp 大改版，可能需要在 `lib/collectCore.mjs`
   调整选择器与元件名称。
+
+---
+
+## 想接手改这个工具？
+
+如果你（或另一个 AI）要接手修改，请先读：
+
+| 文件 | 内容 |
+|---|---|
+| [docs/AI交接说明.md](docs/AI交接说明.md) | **交接必读**：三条不可违反的约束、档案地图、开发流程、常见任务怎么改 |
+| [docs/技术笔记.md](docs/技术笔记.md) | 29 条踩过的坑（签名、编码、标签树、LLM prompt 演进…） |
+
+改摘要风格之前**务必**看交接说明的第 4 节 —— 那个 prompt 已经被改过 4 轮，
+有几个看起来能改的地方其实会改坏。
 
 ---
 
