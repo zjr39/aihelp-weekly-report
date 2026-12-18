@@ -134,8 +134,10 @@ nc.$api.chat.queryMessagePagination({...})  // 見 lib/conversations.mjs
    ├─ 統計頁：應用視角 11 個指標 → raw.xxx.json 的 appView
    ├─ 統計頁：一級／二級標籤 → raw 的 tagLevel1ByGame / tagLevel2ByGame
    ├─ 客訴列表頁：逐筆客訴（含 tagList）→ raw 的 ticketDetails
-   └─ 客訴列表頁：逐筆對話 → raw 的 conversations
-                    （用 $api.chat.queryMessagePagination，見約束 2）
+   ├─ 客訴列表頁：逐筆對話 → raw 的 conversations
+   │                  （$api.chat.queryMessagePagination，見約束 2）
+   └─ 客訴列表頁：指定客訴的備註 → raw 的 notes
+                      （$api.chat.getNotes，見 lib/notes.mjs；只有 insights 規則指定的才抓）
         ↓
 ② summarize（lib/summarize.mjs + lib/llm.mjs）
    ├─ prepareSummaryGroups()（在 pipeline.mjs）把客訴按「二級標籤」分組
@@ -145,10 +147,16 @@ nc.$api.chat.queryMessagePagination({...})  // 見 lib/conversations.mjs
         ↓
 ③ transform（lib/pipeline.mjs）
    拆成 data/xxx_app.json 與 data/xxx_tag_<gameId>.json
+   同時算「備註細分」→ tag JSON 的 insights（computeInsights）
         ↓
 ④ buildXlsxReport（lib/pipeline.mjs + lib/xlsx.mjs）
    產出 report/客訴周報_<期間>.xlsx（5 欄堆疊版面）
+   └─ 在對應的一級標籤底下多一列淺黃底的「▸ 鑽商（依備註） N」
 ```
+
+> **備註細分**（2026-12 新增）：規則在 `lib/insights.mjs` 的 `NOTE_INSIGHTS`。
+> 目前只有一條：王國W（gameId 25637）的「處罰問題」→ 備註含「鑽商」的客訴有幾筆。
+> 要加新規則就在那個陣列加一筆；改完跑 `node tools/test-insights.mjs`（14 項）。
 
 ---
 
@@ -158,15 +166,17 @@ nc.$api.chat.queryMessagePagination({...})  // 見 lib/conversations.mjs
 
 | 檔案 | 行數 | 負責什麼 | 改動風險 |
 |---|---|---|---|
-| `collectCore.mjs` | 751 | 採集主流程、頁面控制、等待邏輯 | 🔴 高 |
-| `pipeline.mjs` | 407 | 摘要分組、資料轉換、Excel 版面 | 🔴 高 |
+| `collectCore.mjs` | 790 | 採集主流程、頁面控制、等待邏輯 | 🔴 高 |
+| `pipeline.mjs` | 457 | 摘要分組、資料轉換、Excel 版面、備註細分 | 🔴 高 |
 | `summarize.mjs` | 309 | **LLM prompt、摘要清洗**（甲方最常改的地方） | 🔴 高 |
-| `xlsx.mjs` | 298 | 手寫 Excel 產生器、樣式表 | 🟡 中 |
+| `xlsx.mjs` | 301 | 手寫 Excel 產生器、樣式表 | 🟡 中 |
 | `config.mjs` | 234 | 設定載入、瀏覽器探測、深合併存檔 | 🟡 中 |
 | `llm.mjs` | 221 | OpenAI 相容客戶端、截斷自動重試、模型清單 | 🟡 中 |
 | `conversations.mjs` | 151 | 抓客訴對話（`$api.chat.queryMessagePagination`） | 🟡 中 |
 | `report.mjs` | 143 | 有效／無效客訴的計算與對帳 | 🟡 中 |
 | `cdp.mjs` | 115 | Chrome DevTools Protocol 客戶端 | 🟢 低 |
+| `notes.mjs` | 97 | 抓客訴備註（`$api.chat.getNotes`） | 🟡 中 |
+| `insights.mjs` | 35 | **備註細分規則**（例：處罰問題 → 鑽商） | 🟢 低 |
 | `pages.mjs` | 17 | 頁面／API 路徑集中管理 | 🟢 低 |
 | `log.mjs` | 22 | 輸出與進度回報 | 🟢 低 |
 
@@ -190,6 +200,7 @@ nc.$api.chat.queryMessagePagination({...})  // 見 lib/conversations.mjs
 | `verify-publish.mjs` | **提交前必跑**：42 項發佈前檢查 |
 | `make-report.mjs` | **改完摘要用這支驗證**：從既有 raw 重跑「摘要→資料→Excel」 |
 | `check-summary.mjs` | 檢查摘要是否符合和甲方談定的規則（第 5 節） |
+| `test-insights.mjs` | 「備註細分」（處罰問題 → 鑽商）的單元測試，14 項、不需網路 |
 | `dump-xlsx.mjs` | 把 Excel 印成文字表格，驗證版面最快的方法 |
 | `gui-smoke.mjs` | 煙霧測試（需要 GUI 在跑） |
 | `test-settings-modal.mjs` | 設定對話窗 12 項（需要 GUI + Chrome） |
